@@ -1,0 +1,12 @@
+build/
+.venv/
+__pycache__/
+.pytest_cache/
+data/raw/*
+data/processed/*
+output/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!output/.gitkeep
+*.DS_Store
+

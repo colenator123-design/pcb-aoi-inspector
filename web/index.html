@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PCB AOI Inspector</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; }
+    body { margin: 0; background: #09110d; color: #eef8f1; }
+    main { max-width: 1080px; margin: auto; padding: 48px 24px; }
+    h1 { font-size: clamp(2rem, 5vw, 4rem); margin: 0; }
+    .accent { color: #67e8a5; }
+    .subtitle { color: #a9b9ae; max-width: 720px; line-height: 1.7; }
+    .panel { margin-top: 32px; padding: 24px; border: 1px solid #294438; border-radius: 18px; background: #101c16; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+    label { display: block; color: #c9d9ce; margin-bottom: 8px; }
+    input { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid #365548; background: #0b1510; color: white; }
+    button { margin-top: 20px; border: 0; border-radius: 999px; padding: 13px 24px; background: #67e8a5; color: #062012; font-weight: 800; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: wait; }
+    #result { display: none; }
+    #status { font-size: 2rem; font-weight: 900; }
+    .pass { color: #67e8a5; } .fail { color: #ff6b6b; }
+    img { width: 100%; border-radius: 12px; margin-top: 14px; }
+    pre { white-space: pre-wrap; color: #bdd0c3; background: #09110d; padding: 16px; border-radius: 10px; overflow: auto; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="accent">C++17 · OpenCV · Golden Template Comparison</p>
+  <h1>PCB <span class="accent">AOI</span> Inspector</h1>
+  <p class="subtitle">上傳無瑕疵基準板與待測板。系統會先進行 ECC 影像對位，再定位瑕疵，並用 HOG + SVM 判斷缺孔、板邊缺口、斷路、短路、毛刺或多餘銅箔。</p>
+  <form id="form" class="panel">
+    <div class="grid">
+      <div><label>Golden reference</label><input name="reference" type="file" accept="image/*" required></div>
+      <div><label>Inspected board</label><input name="inspected" type="file" accept="image/*" required></div>
+      <div><label>Difference threshold</label><input name="threshold" type="number" min="0" max="255" value="20"></div>
+      <div><label>Minimum defect area</label><input name="minimum_area" type="number" min="0" value="10"></div>
+    </div>
+    <button id="submit" type="submit">開始檢測</button>
+  </form>
+  <section id="result" class="panel">
+    <div id="status"></div>
+    <p id="summary"></p>
+    <img id="result-image" alt="AOI detection result">
+    <pre id="report"></pre>
+  </section>
+</main>
+<script>
+const form = document.querySelector('#form');
+const button = document.querySelector('#submit');
+form.addEventListener('submit', async (event) => {
+  event.preventDefault(); button.disabled = true; button.textContent = '檢測中…';
+  const data = new FormData(form);
+  const query = new URLSearchParams({threshold: data.get('threshold'), minimum_area: data.get('minimum_area')});
+  data.delete('threshold'); data.delete('minimum_area');
+  try {
+    const response = await fetch('/api/inspect?' + query, {method: 'POST', body: data});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || 'Inspection failed');
+    const status = document.querySelector('#status');
+    status.textContent = result.status; status.className = result.status.toLowerCase();
+    const typeNames = {
+      missing_hole: '缺孔', mouse_bite: '板邊缺口', open_circuit: '斷路',
+      short: '短路', spur: '毛刺', spurious_copper: '多餘銅箔', unknown: '未知'
+    };
+    const counts = {};
+    for (const defect of result.defects) {
+      const name = typeNames[defect.type] || defect.type;
+      counts[name] = (counts[name] || 0) + 1;
+    }
+    const types = Object.entries(counts).map(([name, count]) => `${name} × ${count}`).join('、');
+    const classification = result.defect_count === 0
+      ? '無'
+      : (result.classification_performed ? (types || '無') : '未執行');
+    document.querySelector('#summary').textContent = `瑕疵 ${result.defect_count} 個｜種類 ${classification}｜檢測 ${result.processing_time_ms.toFixed(2)} ms｜分類 ${result.classification_time_ms.toFixed(2)} ms｜對位 ${result.alignment_succeeded ? '成功' : '降級'}`;
+    document.querySelector('#result-image').src = result.result_image_url + '?t=' + Date.now();
+    document.querySelector('#report').textContent = JSON.stringify(result, null, 2);
+    document.querySelector('#result').style.display = 'block';
+  } catch (error) { alert(error.message); }
+  finally { button.disabled = false; button.textContent = '開始檢測'; }
+});
+</script>
+</body>
+</html>
+

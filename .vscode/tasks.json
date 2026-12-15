@@ -1,0 +1,55 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "AOI: Configure",
+      "type": "shell",
+      "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release",
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    },
+    {
+      "label": "AOI: Build",
+      "type": "shell",
+      "command": "cmake --build build --parallel",
+      "options": {"cwd": "${workspaceFolder}"},
+      "dependsOn": "AOI: Configure",
+      "problemMatcher": ["$gcc"],
+      "group": {"kind": "build", "isDefault": true}
+    },
+    {
+      "label": "AOI: Test",
+      "type": "shell",
+      "command": "ctest --test-dir build --output-on-failure && UV_CACHE_DIR=/private/tmp/pcb-aoi-uv-cache uv run pytest -q",
+      "options": {"cwd": "${workspaceFolder}"},
+      "dependsOn": "AOI: Build",
+      "problemMatcher": [],
+      "group": {"kind": "test", "isDefault": true}
+    },
+    {
+      "label": "AOI: Run Kaggle sample",
+      "type": "shell",
+      "command": "./build/pcb_aoi --reference data/raw/PCB_DATASET/PCB_USED/01.JPG --inspected data/raw/PCB_DATASET/images/Missing_hole/01_missing_hole_01.jpg --output output/result.png --json output/result.json || test $? -eq 2",
+      "options": {"cwd": "${workspaceFolder}"},
+      "dependsOn": "AOI: Build",
+      "problemMatcher": []
+    },
+    {
+      "label": "AOI: Train defect classifier",
+      "type": "shell",
+      "command": "./build/train_defect_classifier --train-all --model models/pcb_defect_svm.yml",
+      "options": {"cwd": "${workspaceFolder}"},
+      "dependsOn": "AOI: Build",
+      "problemMatcher": []
+    },
+    {
+      "label": "AOI: Start Web UI",
+      "type": "shell",
+      "command": "UV_CACHE_DIR=/private/tmp/pcb-aoi-uv-cache uv run uvicorn web.app:app --reload --port 8000",
+      "options": {"cwd": "${workspaceFolder}"},
+      "dependsOn": "AOI: Build",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "samples_evaluated": 693,
+  "iou_threshold": 0.25,
+  "true_positive": 2888,
+  "false_positive": 327,
+  "false_negative": 65,
+  "precision": 0.8982892690513219,
+  "recall": 0.9779884862851338,
+  "f1": 0.9364461738002594,
+  "mean_processing_time_ms": 14.536435786435787,
+  "per_class": {
+    "missing_hole": {
+      "samples": 115,
+      "true_positive": 496,
+      "false_positive": 22,
+      "false_negative": 1
+    },
+    "mouse_bite": {
+      "samples": 115,
+      "true_positive": 490,
+      "false_positive": 181,
+      "false_negative": 2
+    },
+    "open_circuit": {
+      "samples": 116,
+      "true_positive": 482,
+      "false_positive": 7,
+      "false_negative": 0
+    },
+    "short": {
+      "samples": 116,
+      "true_positive": 448,
+      "false_positive": 53,
+      "false_negative": 43
+    },
+    "spur": {
+      "samples": 115,
+      "true_positive": 481,
+      "false_positive": 34,
+      "false_negative": 7
+    },
+    "spurious_copper": {
+      "samples": 116,
+      "true_positive": 491,
+      "false_positive": 30,
+      "false_negative": 12
+    }
+  },
+  "failures": []
+}

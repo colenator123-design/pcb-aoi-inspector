@@ -1,0 +1,18 @@
+[project]
+name = "pcb-aoi-inspector"
+version = "0.1.0"
+description = "C++ and OpenCV PCB automated optical inspection demo"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.116",
+    "python-multipart>=0.0.20",
+    "uvicorn>=0.35",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
